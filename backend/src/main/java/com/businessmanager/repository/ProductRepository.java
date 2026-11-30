@@ -9,8 +9,7 @@ import java.util.UUID;
 
 public interface ProductRepository extends JpaRepository<Product, UUID> {
     
-    // Spring Data JPA génère automatiquement la requête SQL avec la clause WHERE tenant_id = ?
-    // Mais ici, on utilisera le filtre Hibernate global.
+   
     
     Optional<Product> findByBarcode(String barcode);
     

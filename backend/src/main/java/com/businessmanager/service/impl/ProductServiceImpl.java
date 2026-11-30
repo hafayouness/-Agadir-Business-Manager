@@ -1,0 +1,88 @@
+package com.businessmanager.service.impl;
+
+import com.businessmanager.dto.product.CreateProductRequest;
+import com.businessmanager.dto.product.ProductDto;
+import com.businessmanager.entity.Category;
+import com.businessmanager.entity.Product;
+import com.businessmanager.entity.Tenant;
+import com.businessmanager.exception.BusinessException;
+import com.businessmanager.repository.CategoryRepository;
+import com.businessmanager.repository.ProductRepository;
+import com.businessmanager.security.TenantContext;
+import com.businessmanager.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+
+    @Override
+    public List<ProductDto> getAllProducts() {
+        return productRepository.findAll().stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public ProductDto createProduct(CreateProductRequest request) {
+        UUID tenantId = TenantContext.requireTenantId();
+        
+        Tenant tenant = new Tenant();
+        tenant.setId(tenantId);
+
+        Product product = Product.builder()
+                .tenant(tenant)
+                .name(request.name())
+                .sku(request.sku())
+                .barcode(request.barcode())
+                .sellingPrice(request.sellingPrice())
+                .purchasePrice(request.purchasePrice())
+                .currentStock(request.currentStock())
+                .minimumStock(request.minimumStock())
+                .active(true)
+                .build();
+
+        if (request.categoryId() != null) {
+            Category category = categoryRepository.findById(request.categoryId())
+                    .orElseThrow(() -> new BusinessException("Catégorie introuvable"));
+            product.setCategory(category);
+        }
+
+        productRepository.save(product);
+        return mapToDto(product);
+    }
+
+    @Override
+    @Transactional
+    public void deleteProduct(UUID id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("Produit introuvable"));
+        productRepository.delete(product);
+    }
+
+    private ProductDto mapToDto(Product product) {
+        return new ProductDto(
+                product.getId(),
+                product.getName(),
+                product.getSku(),
+                product.getBarcode(),
+                product.getSellingPrice(),
+                product.getPurchasePrice(),
+                product.getCurrentStock(),
+                product.getMinimumStock(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                product.getCategory() != null ? product.getCategory().getName() : null,
+                product.isActive()
+        );
+    }
+}
