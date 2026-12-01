@@ -21,7 +21,7 @@ const navItems = [
   { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/products", label: "Produits", icon: Package },
   { to: "/inventory", label: "Stock", icon: Warehouse },
-  { to: "/sales", label: "Caisse (POS)", icon: ShoppingCart },
+  { to: "/pos", label: "Caisse (POS)", icon: ShoppingCart },
   { to: "/purchases", label: "Achats", icon: ShoppingCart },
   { to: "/customers", label: "Clients", icon: Users },
   { to: "/suppliers", label: "Fournisseurs", icon: Truck },
@@ -64,7 +64,6 @@ export function Sidebar() {
         )}
       </div>
 
-      {/* Nav */}
       <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
         {navItems.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -86,7 +85,6 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {/* Footer */}
       <div className="border-t border-slate-200 p-2 dark:border-slate-800">
         <button
           onClick={handleLogout}
@@ -98,7 +96,6 @@ export function Sidebar() {
         </button>
       </div>
 
-      {/* Collapse toggle */}
       <button
         onClick={toggleSidebar}
         className="absolute -right-3 top-20 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"

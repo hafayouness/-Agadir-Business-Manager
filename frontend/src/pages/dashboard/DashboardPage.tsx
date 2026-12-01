@@ -66,18 +66,16 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Bonjour, {user?.firstName} 👋
+        <h1 className="text-2xl text-center font-bold text-slate-900 dark:text-white mb-2">
+          Bonjour, {user?.firstName}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
           Voici l'aperçu de{" "}
           <span className="font-medium">{user?.tenantName}</span> aujourd'hui.
         </p>
       </div>
 
-      {/* KPI cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map(({ label, value, delta, icon: Icon, tone }) => (
           <Card key={label} className="p-5">
@@ -118,7 +116,6 @@ export function DashboardPage() {
         ))}
       </div>
 
-      {/* Chart */}
       <Card className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -177,14 +174,6 @@ export function DashboardPage() {
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </Card>
-
-      <Card className="border-dashed p-6 text-center">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          🚀 <strong>Phase 1</strong> — Architecture & authentification
-          opérationnelles. Les modules Produits, POS, Achats, Rapports arrivent
-          dans les phases suivantes.
-        </p>
       </Card>
     </div>
   );

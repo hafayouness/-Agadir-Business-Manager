@@ -4,7 +4,6 @@ import { Store } from "lucide-react";
 export function AuthLayout() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-950">
-      {/* Couche de dégradé en dur (indépendante de Tailwind config) */}
       <div
         className="absolute inset-0"
         style={{
@@ -15,7 +14,6 @@ export function AuthLayout() {
         }}
       />
 
-      {/* Blobs décoratifs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-emerald-500/15 blur-3xl" />
@@ -23,7 +21,6 @@ export function AuthLayout() {
       </div>
 
       <div className="relative z-10 flex min-h-screen">
-        {/* Brand panel (gauche) — texte blanc garanti */}
         <div className="hidden w-1/2 flex-col justify-between p-12 lg:flex">
           <div className="flex items-center gap-3 text-white">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 backdrop-blur border border-white/10">
@@ -70,7 +67,6 @@ export function AuthLayout() {
           </p>
         </div>
 
-        {/* Form panel (droite) — carte sombre sur fond sombre */}
         <div className="flex w-full items-center justify-center p-6 lg:w-1/2">
           <Outlet />
         </div>
