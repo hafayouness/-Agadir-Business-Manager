@@ -22,6 +22,8 @@ public class Customer extends BaseTenantEntity {
     private String email;
     private String address;
 
+
+    @Builder.Default
     @Column(nullable = false)
     private BigDecimal totalDebt = BigDecimal.ZERO;
 }

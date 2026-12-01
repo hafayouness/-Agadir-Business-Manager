@@ -1,0 +1,125 @@
+package com.businessmanager.service.impl;
+
+import com.businessmanager.dto.sale.CreateSaleRequest;
+import com.businessmanager.dto.sale.SaleDto;
+import com.businessmanager.dto.sale.SaleItemDto;
+import com.businessmanager.entity.*;
+import com.businessmanager.exception.BusinessException;
+import com.businessmanager.repository.CustomerRepository;
+import com.businessmanager.repository.ProductRepository;
+import com.businessmanager.repository.SaleRepository;
+import com.businessmanager.security.TenantContext;
+import com.businessmanager.service.SaleService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class SaleServiceImpl implements SaleService {
+
+    private final SaleRepository saleRepository;
+    private final ProductRepository productRepository;
+    private final CustomerRepository customerRepository;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SaleDto createSale(CreateSaleRequest request) {
+        UUID tenantId = TenantContext.requireTenantId();
+        Tenant tenant = new Tenant();
+        tenant.setId(tenantId);
+
+        Sale sale = new Sale();
+        sale.setTenant(tenant);
+        sale.setInvoiceNumber("INV-" + System.currentTimeMillis());
+        sale.setPaymentMethod(request.paymentMethod());
+        sale.setPaidAmount(request.paidAmount());
+        sale.setTotalAmount(BigDecimal.ZERO);
+        sale.setItems(new ArrayList<>());
+
+        if (request.customerId() != null) {
+            Customer customer = customerRepository.findById(request.customerId())
+                    .orElseThrow(() -> new BusinessException("Client introuvable"));
+            sale.setCustomer(customer);
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (var itemReq : request.items()) {
+            Product product = productRepository.findById(itemReq.productId())
+                    .orElseThrow(() -> new BusinessException("Produit introuvable"));
+
+            if (product.getCurrentStock() < itemReq.quantity()) {
+                throw new BusinessException("Stock insuffisant pour : " + product.getName());
+            }
+
+            product.setCurrentStock(product.getCurrentStock() - itemReq.quantity());
+            productRepository.save(product);
+
+            BigDecimal lineTotal = product.getSellingPrice().multiply(BigDecimal.valueOf(itemReq.quantity()));
+            SaleItem saleItem = new SaleItem();
+            saleItem.setTenant(tenant);
+            saleItem.setSale(sale);
+            saleItem.setProduct(product);
+            saleItem.setQuantity(itemReq.quantity());
+            saleItem.setUnitPrice(product.getSellingPrice());
+            saleItem.setTotalPrice(lineTotal);
+
+            sale.getItems().add(saleItem);
+            total = total.add(lineTotal);
+        }
+
+        if (request.paidAmount().compareTo(total) < 0 && request.paymentMethod() != PaymentMethod.CREDIT) {
+            throw new BusinessException("Montant payé insuffisant. Total : " + total);
+        }
+
+        sale.setTotalAmount(total);
+        Sale savedSale = saleRepository.save(sale);
+
+        return mapToDto(savedSale);
+    }
+
+    private SaleDto mapToDto(Sale sale) {
+        List<SaleItemDto> itemsDto = sale.getItems().stream()
+                .map(item -> new SaleItemDto(
+                        item.getProduct().getId(), 
+                        item.getProduct().getName(), 
+                        item.getQuantity(), 
+                        item.getUnitPrice(), 
+                        item.getTotalPrice()
+                )).collect(Collectors.toList());
+
+        return new SaleDto(
+                sale.getId(), 
+                sale.getInvoiceNumber(), 
+                sale.getTotalAmount(), 
+                sale.getPaidAmount(),
+                sale.getPaidAmount().subtract(sale.getTotalAmount()), 
+                sale.getPaymentMethod(), 
+                sale.getCreatedAt(), 
+                itemsDto
+        );
+    }
+        @Override
+    public List<SaleDto> getAllSales() {
+        // Le filtre Hibernate Multi-Tenant fait le tri automatiquement
+        return saleRepository.findTop50ByOrderByCreatedAtDesc().stream()
+                .map(this::mapToDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public SaleDto getSaleById(UUID id) {
+        Sale sale = saleRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("Vente introuvable"));
+        return mapToDto(sale);
+    }
+}

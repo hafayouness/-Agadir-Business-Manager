@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-public record CreateProductRequest(
+public record ProductRequest(
     @NotBlank(message = "Le nom est requis") String name,
     String sku,
     String barcode,

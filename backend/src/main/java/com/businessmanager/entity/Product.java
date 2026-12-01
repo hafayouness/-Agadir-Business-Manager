@@ -28,19 +28,25 @@ public class Product extends BaseTenantEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
-
+     
+    @Builder.Default
     @Column(nullable = false)
     private BigDecimal purchasePrice = BigDecimal.ZERO;
-
+     
+    @Builder.Default
     @Column(nullable = false)
     private BigDecimal sellingPrice = BigDecimal.ZERO;
-
+     
+    @Builder.Default
     @Column(nullable = false)
     private Integer currentStock = 0;
 
+    @Builder.Default
     @Column(nullable = false)
     private Integer minimumStock = 5;
 
+
+    @Builder.Default
     @Column(nullable = false)
     private boolean active = true;
 
