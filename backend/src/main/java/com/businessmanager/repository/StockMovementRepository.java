@@ -1,5 +1,12 @@
 package com.businessmanager.repository;
+
 import com.businessmanager.entity.StockMovement;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
 import java.util.UUID;
-public interface StockMovementRepository extends JpaRepository<StockMovement, UUID> {}
+
+@Repository
+public interface StockMovementRepository extends JpaRepository<StockMovement, UUID> {
+    
+}

@@ -1,7 +1,7 @@
 package com.businessmanager.controller;
 
-import com.businessmanager.dto.product.CreateProductRequest;
 import com.businessmanager.dto.product.ProductDto;
+import com.businessmanager.dto.product.ProductRequest;
 import com.businessmanager.dto.response.ApiResponse;
 import com.businessmanager.service.ProductService;
 import jakarta.validation.Valid;
@@ -25,20 +25,24 @@ public class ProductController {
         return ApiResponse.ok(productService.getAllProducts());
     }
 
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('BUSINESS_OWNER', 'MANAGER', 'CASHIER', 'STOCK_MANAGER')")
+    public ApiResponse<ProductDto> getById(@PathVariable UUID id) {
+        return ApiResponse.ok(productService.getProductById(id));
+    }
+
     @PostMapping
     @PreAuthorize("hasAnyRole('BUSINESS_OWNER', 'MANAGER', 'STOCK_MANAGER')")
-    public ApiResponse<ProductDto> create(@Valid @RequestBody CreateProductRequest request) {
+    public ApiResponse<ProductDto> create(@Valid @RequestBody ProductRequest request) {
         return ApiResponse.ok(productService.createProduct(request));
     }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('BUSINESS_OWNER', 'MANAGER', 'STOCK_MANAGER')")
-    public ApiResponse<ProductDto> update(
-        @PathVariable UUID id,
-        @Valid @RequestBody CreateProductRequest request
-    )   
-    {
-      return ApiResponse.ok(productService.updateProduct(id, request));
+    public ApiResponse<ProductDto> update(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
+        return ApiResponse.ok(productService.updateProduct(id, request));
     }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('BUSINESS_OWNER', 'MANAGER')")
     public ApiResponse<Void> delete(@PathVariable UUID id) {
