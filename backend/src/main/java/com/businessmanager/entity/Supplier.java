@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 public class Supplier extends BaseTenantEntity {
 
     @Column(nullable = false)
-    private String companyName;
+   private String companyName;
 
     private String contactName;
     private String phone;

@@ -27,14 +27,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<ProductDto> getAllProducts() {
-        return productRepository.findAll().stream()
+        UUID tenantId = TenantContext.requireTenantId();
+        return productRepository.findByTenantId(tenantId).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public ProductDto getProductById(UUID id) {
-        Product product = productRepository.findById(id)
+        UUID tenantId = TenantContext.requireTenantId();
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new BusinessException("Produit introuvable"));
         return mapToDto(product);
     }
@@ -47,7 +49,7 @@ public class ProductServiceImpl implements ProductService {
         tenant.setId(tenantId);
 
         Product product = new Product();
-        product.setTenant(tenant); 
+        product.setTenant(tenant);
         product.setName(request.name());
         product.setSku(request.sku());
         product.setBarcode(request.barcode());
@@ -70,10 +72,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductDto updateProduct(UUID id, ProductRequest request) {
-        Product product = productRepository.findById(id)
+        UUID tenantId = TenantContext.requireTenantId();
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new BusinessException("Produit introuvable"));
 
-        // Mise à jour des champs
         product.setName(request.name());
         product.setSku(request.sku());
         product.setBarcode(request.barcode());
@@ -82,13 +84,12 @@ public class ProductServiceImpl implements ProductService {
         product.setCurrentStock(request.currentStock());
         product.setMinimumStock(request.minimumStock());
 
-        // Mise à jour de la catégorie
         if (request.categoryId() != null) {
             Category category = categoryRepository.findById(request.categoryId())
                     .orElseThrow(() -> new BusinessException("Catégorie introuvable"));
             product.setCategory(category);
         } else {
-            product.setCategory(null); // Retirer la catégorie si null
+            product.setCategory(null);
         }
 
         productRepository.save(product);
@@ -98,7 +99,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void deleteProduct(UUID id) {
-        Product product = productRepository.findById(id)
+        UUID tenantId = TenantContext.requireTenantId();
+        Product product = productRepository.findByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> new BusinessException("Produit introuvable"));
         productRepository.delete(product);
     }

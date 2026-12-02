@@ -19,8 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +52,7 @@ public class SaleServiceImpl implements SaleService {
         BigDecimal total = BigDecimal.ZERO;
 
         for (var itemReq : request.items()) {
-            Product product = productRepository.findById(itemReq.productId())
+            Product product = productRepository.findByIdAndTenantId(itemReq.productId(), tenantId)
                     .orElseThrow(() -> new BusinessException("Produit introuvable"));
 
             if (product.getCurrentStock() < itemReq.quantity()) {
@@ -65,6 +63,7 @@ public class SaleServiceImpl implements SaleService {
             productRepository.save(product);
 
             BigDecimal lineTotal = product.getSellingPrice().multiply(BigDecimal.valueOf(itemReq.quantity()));
+            
             SaleItem saleItem = new SaleItem();
             saleItem.setTenant(tenant);
             saleItem.setSale(sale);
@@ -83,43 +82,40 @@ public class SaleServiceImpl implements SaleService {
 
         sale.setTotalAmount(total);
         Sale savedSale = saleRepository.save(sale);
-
         return mapToDto(savedSale);
     }
 
-    private SaleDto mapToDto(Sale sale) {
-        List<SaleItemDto> itemsDto = sale.getItems().stream()
-                .map(item -> new SaleItemDto(
-                        item.getProduct().getId(), 
-                        item.getProduct().getName(), 
-                        item.getQuantity(), 
-                        item.getUnitPrice(), 
-                        item.getTotalPrice()
-                )).collect(Collectors.toList());
-
-        return new SaleDto(
-                sale.getId(), 
-                sale.getInvoiceNumber(), 
-                sale.getTotalAmount(), 
-                sale.getPaidAmount(),
-                sale.getPaidAmount().subtract(sale.getTotalAmount()), 
-                sale.getPaymentMethod(), 
-                sale.getCreatedAt(), 
-                itemsDto
-        );
-    }
-        @Override
+    @Override
     public List<SaleDto> getAllSales() {
-        // Le filtre Hibernate Multi-Tenant fait le tri automatiquement
-        return saleRepository.findTop50ByOrderByCreatedAtDesc().stream()
+        UUID tenantId = TenantContext.requireTenantId();
+        return saleRepository.findByTenantIdOrderByCreatedAtDesc(tenantId).stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
     }
 
     @Override
     public SaleDto getSaleById(UUID id) {
+        UUID tenantId = TenantContext.requireTenantId();
         Sale sale = saleRepository.findById(id)
+                .filter(s -> s.getTenant().getId().equals(tenantId))
                 .orElseThrow(() -> new BusinessException("Vente introuvable"));
         return mapToDto(sale);
+    }
+
+    private SaleDto mapToDto(Sale sale) {
+        List<SaleItemDto> itemsDto = sale.getItems().stream()
+                .map(item -> new SaleItemDto(
+                        item.getProduct().getId(),
+                        item.getProduct().getName(),
+                        item.getQuantity(),
+                        item.getUnitPrice(),
+                        item.getTotalPrice()
+                )).collect(Collectors.toList());
+
+        return new SaleDto(
+                sale.getId(), sale.getInvoiceNumber(), sale.getTotalAmount(), sale.getPaidAmount(),
+                sale.getPaidAmount().subtract(sale.getTotalAmount()), sale.getPaymentMethod(),
+                sale.getCreatedAt(), itemsDto
+        );
     }
 }
