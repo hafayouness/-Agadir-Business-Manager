@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -18,9 +19,18 @@ public class CustomUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        User user;
+        
+        // 👇 On essaie d'abord par UUID, puis par email
+        try {
+            UUID userId = UUID.fromString(identifier);
+            user = userRepository.findById(userId)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + identifier));
+        } catch (IllegalArgumentException e) {
+            user = userRepository.findByEmailIgnoreCase(identifier)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + identifier));
+        }
 
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())

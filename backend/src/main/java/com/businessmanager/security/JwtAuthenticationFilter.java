@@ -28,6 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain chain) throws ServletException, IOException {
+        
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
             chain.doFilter(request, response);
@@ -35,6 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = header.substring(7);
+        
         if (!jwtService.isValid(token)) {
             chain.doFilter(request, response);
             return;
@@ -42,20 +44,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             Claims claims = jwtService.parse(token);
-            String email = claims.get("email", String.class);
-            // subject is user id in our tokens; email may not be present. Load by subject id fallback:
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email != null ? email : claims.getSubject());
+            String subject = claims.getSubject(); // L'UUID de l'utilisateur
 
-            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                    userDetails, null, userDetails.getAuthorities());
-            auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(auth);
+            if (subject != null) {
+                // 👇 On charge par UUID
+                UserDetails userDetails = userDetailsService.loadUserByUsername(subject);
 
-            String tenantId = claims.get("tenantId", String.class);
-            if (tenantId != null && !tenantId.isBlank()) {
-                TenantContext.setTenantId(UUID.fromString(tenantId));
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                        userDetails, null, userDetails.getAuthorities());
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+
+                // Remplit le TenantContext
+                String tenantId = claims.get("tenantId", String.class);
+                if (tenantId != null && !tenantId.isBlank()) {
+                    TenantContext.setTenantId(UUID.fromString(tenantId));
+                }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            System.out.println("❌ JWT ERROR: " + e.getMessage());
             SecurityContextHolder.clearContext();
         }
 

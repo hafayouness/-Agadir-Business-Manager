@@ -9,6 +9,5 @@ import java.util.UUID;
 
 @Repository
 public interface SaleRepository extends JpaRepository<Sale, UUID> {
- 
-    List<Sale> findTop50ByOrderByCreatedAtDesc();
+    List<Sale> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
 }
