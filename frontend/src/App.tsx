@@ -9,7 +9,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProductsPage } from "./pages/products/ProductsPage";
 import { PosPage } from "./pages/pos/PosPage";
 import { CustomersPage } from "./pages/customers/CustomersPage";
-// import { SuppliersPage } from "./pages/suppliers/SuppliersPage";
+import { SuppliersPage } from "./pages/suppliers/SuppliersPage";
 
 export default function App() {
   return (
@@ -26,7 +26,7 @@ export default function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/pos" element={<PosPage />} />
             <Route path="/customers" element={<CustomersPage />} />
-            {/* <Route path="/suppliers" element={<SuppliersPage />} /> */}
+            <Route path="/suppliers" element={<SuppliersPage />} />
           </Route>
         </Route>
 
