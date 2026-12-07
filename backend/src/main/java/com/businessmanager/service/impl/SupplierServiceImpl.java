@@ -38,7 +38,7 @@ public class SupplierServiceImpl implements SupplierService {
 
         Supplier supplier = new Supplier();
         supplier.setTenant(tenant);
-        supplier.setCompanyName(request.companyName()); // 👈 C majuscule
+        supplier.setCompanyName(request.companyName());
         supplier.setContactName(request.contactName());
         supplier.setPhone(request.phone());
         supplier.setEmail(request.email());

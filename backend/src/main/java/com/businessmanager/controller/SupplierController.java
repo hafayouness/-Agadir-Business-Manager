@@ -1,7 +1,7 @@
 package com.businessmanager.controller;
 
-import com.businessmanager.dto.Supplier.SupplierDto;
-import com.businessmanager.dto.Supplier.SupplierRequest;
+import com.businessmanager.dto.supplier.SupplierDto;
+import com.businessmanager.dto.supplier.SupplierRequest;
 import com.businessmanager.dto.response.ApiResponse;
 import com.businessmanager.service.SupplierService;
 import jakarta.validation.Valid;
