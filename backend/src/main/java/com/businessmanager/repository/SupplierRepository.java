@@ -11,4 +11,5 @@ import java.util.UUID;
 @Repository
 public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
     List<Supplier> findByTenantIdOrderByCompanyNameAsc(UUID tenantId); 
-    Optional<Supplier> findByIdAndTenantId(UUID id, UUID tenantId);}
+    Optional<Supplier> findByIdAndTenantId(UUID id, UUID tenantId);
+    }
