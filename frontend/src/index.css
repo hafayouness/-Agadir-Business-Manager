@@ -5,10 +5,9 @@
   --bg: #f8fafc;
 }
 
-html.dark {
-  --bg: #0f172a;
+html.dark body {
+  @apply bg-slate-950 text-slate-100;
 }
-
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
   font-family: "Inter", system-ui, sans-serif;

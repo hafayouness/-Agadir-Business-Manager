@@ -1,11 +1,6 @@
 import api from "./api";
 import type { CreateProductPayload, Product } from "../types/product.types";
-
-interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-}
+import type { ApiResponse } from "../types/auth.types";
 
 export const productService = {
   async getAll(): Promise<Product[]> {

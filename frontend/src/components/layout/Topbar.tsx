@@ -1,8 +1,7 @@
-import { Bell, Moon, Search, Sun } from "lucide-react";
+import { Bell, Search, Sun, Moon } from "lucide-react";
 import { useAuthStore } from "../../stores/auth.store";
-import { useUiStore } from "../../stores/ui.store";
 import { Badge } from "../ui/Badge";
-
+import { useUiStore } from "../../stores/ui.store";
 export function Topbar() {
   const { user } = useAuthStore();
   const { theme, toggleTheme } = useUiStore();
@@ -11,7 +10,6 @@ export function Topbar() {
 
   return (
     <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/80 px-6 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
-      {/* Search */}
       <div className="relative hidden max-w-md flex-1 md:block">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
@@ -24,7 +22,7 @@ export function Topbar() {
         <button
           onClick={toggleTheme}
           className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-          aria-label="Toggle theme"
+          aria-label="Changer de thème"
         >
           {theme === "light" ? (
             <Moon className="h-5 w-5" />
@@ -47,7 +45,7 @@ export function Topbar() {
               {user?.role}
             </Badge>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to--br from-brand-500 to-brand-700 text-sm font-bold text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-brand-700 text-sm font-bold text-white">
             {initials || "U"}
           </div>
         </div>

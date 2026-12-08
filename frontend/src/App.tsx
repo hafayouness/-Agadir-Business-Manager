@@ -10,8 +10,24 @@ import { ProductsPage } from "./pages/products/ProductsPage";
 import { PosPage } from "./pages/pos/PosPage";
 import { CustomersPage } from "./pages/customers/CustomersPage";
 import { SuppliersPage } from "./pages/suppliers/SuppliersPage";
+import { PurchasesPage } from "./pages/purchases/PurchasesPage";
+import { useEffect } from "react";
+import { useUiStore } from "./stores/ui.store";
 
 export default function App() {
+  const theme = useUiStore((s) => s.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+
+    if (theme === "dark") {
+      document.body.classList.add("bg-slate-950", "text-slate-100");
+      document.body.classList.remove("bg-slate-50", "text-slate-800");
+    } else {
+      document.body.classList.add("bg-slate-50", "text-slate-800");
+      document.body.classList.remove("bg-slate-950", "text-slate-100");
+    }
+  }, [theme]);
   return (
     <BrowserRouter>
       <Routes>
@@ -27,6 +43,7 @@ export default function App() {
             <Route path="/pos" element={<PosPage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
+            <Route path="/purchases" element={<PurchasesPage />} />
           </Route>
         </Route>
 
