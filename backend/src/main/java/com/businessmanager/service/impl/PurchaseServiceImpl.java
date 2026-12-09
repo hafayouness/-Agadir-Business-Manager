@@ -52,22 +52,20 @@ public class PurchaseServiceImpl implements PurchaseService {
         Supplier supplier = supplierRepository.findByIdAndTenantId(request.supplierId(), tenantId)
                 .orElseThrow(() -> new BusinessException("Fournisseur introuvable"));
 
-        // 1. Créer l'achat (en-tête)
         Purchase purchase = new Purchase();
         purchase.setTenant(tenant);
         purchase.setSupplier(supplier);
         purchase.setReferenceNumber(request.referenceNumber() != null ? request.referenceNumber() : "ACH-" + System.currentTimeMillis());
         purchase.setTotalAmount(BigDecimal.ZERO);
+        purchase.setPaidAmount(request.paidAmount()); // 👈 AJOUT ICI
         purchase.setItems(new ArrayList<>());
 
         BigDecimal total = BigDecimal.ZERO;
 
-        // 2. Ajouter chaque produit (et augmenter le stock)
         for (var itemReq : request.items()) {
             Product product = productRepository.findByIdAndTenantId(itemReq.productId(), tenantId)
                     .orElseThrow(() -> new BusinessException("Produit introuvable"));
 
-            // 👇 Augmentation automatique du stock
             product.setCurrentStock(product.getCurrentStock() + itemReq.quantity());
             productRepository.save(product);
 
@@ -87,7 +85,6 @@ public class PurchaseServiceImpl implements PurchaseService {
 
         purchase.setTotalAmount(total);
 
-        // 3. Mettre à jour la dette du fournisseur (si achat non totalement payé)
         BigDecimal remaining = total.subtract(request.paidAmount());
         if (remaining.compareTo(BigDecimal.ZERO) > 0) {
             supplier.setTotalDebt(supplier.getTotalDebt().add(remaining));
@@ -108,9 +105,7 @@ public class PurchaseServiceImpl implements PurchaseService {
                         item.getTotalPrice()
                 )).collect(Collectors.toList());
 
-        // Le paidAmount est calculé via la différence (simplification).
-        // En production, on ajouterait un champ paidAmount dans l'entité Purchase.
-        BigDecimal paid = BigDecimal.ZERO; // On le met à 0 par défaut ici, à améliorer
+        BigDecimal paid = p.getPaidAmount(); // 👈 Utilise la vraie valeur
         BigDecimal remaining = p.getTotalAmount().subtract(paid);
 
         return new PurchaseDto(
