@@ -29,6 +29,10 @@ public class Purchase extends BaseTenantEntity {
     @Builder.Default
     @Column(nullable = false)
     private BigDecimal totalAmount = BigDecimal.ZERO;
+    
+    @Builder.Default
+    @Column(nullable = false)
+    private BigDecimal paidAmount = BigDecimal.ZERO;
 
     @Builder.Default
     @OneToMany(mappedBy = "purchase", cascade = CascadeType.ALL, orphanRemoval = true)
