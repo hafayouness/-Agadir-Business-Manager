@@ -1,9 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowDownRight,
   ArrowUpRight,
   Package,
   ShoppingCart,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import {
@@ -17,118 +18,139 @@ import {
 } from "recharts";
 import { Card } from "../../components/ui/Card";
 import { Badge } from "../../components/ui/Badge";
+import { Spinner } from "../../components/ui/Spinner";
 import { formatCurrency } from "../../utils/format";
 import { useAuthStore } from "../../stores/auth.store";
-
-const kpis = [
-  {
-    label: "Ventes du jour",
-    value: 12450,
-    delta: +12.4,
-    icon: ShoppingCart,
-    tone: "success" as const,
-  },
-  {
-    label: "Chiffre d'affaires",
-    value: 87320,
-    delta: +8.1,
-    icon: TrendingUp,
-    tone: "info" as const,
-  },
-  {
-    label: "Achats du mois",
-    value: 45120,
-    delta: -3.2,
-    icon: Wallet,
-    tone: "warning" as const,
-  },
-  {
-    label: "Produits en stock",
-    value: 1248,
-    delta: +2.0,
-    icon: Package,
-    tone: "neutral" as const,
-  },
-];
-
-const chartData = [
-  { day: "Lun", ventes: 4200 },
-  { day: "Mar", ventes: 5800 },
-  { day: "Mer", ventes: 4900 },
-  { day: "Jeu", ventes: 7200 },
-  { day: "Ven", ventes: 9100 },
-  { day: "Sam", ventes: 11200 },
-  { day: "Dim", ventes: 6700 },
-];
+import { dashboardService } from "../../services/dashboardService";
 
 export function DashboardPage() {
   const { user } = useAuthStore();
+  const { data: stats, isLoading: loadingStats } = useQuery({
+    queryKey: ["dashboard-stats"],
+    queryFn: dashboardService.getStats,
+  });
+  const { data: chartData, isLoading: loadingChart } = useQuery({
+    queryKey: ["dashboard-chart"],
+    queryFn: dashboardService.getChart,
+  });
+
+  if (loadingStats || loadingChart) return <Spinner />;
+
+  const estimatedProfit =
+    (stats?.totalRevenue || 0) - (stats?.totalPurchases || 0);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl text-center font-bold text-slate-900 dark:text-white mb-2">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white text-center mb-1">
           Bonjour, {user?.firstName}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
+        <p className="text-sm text-slate-500 text-center">
           Voici l'aperçu de{" "}
           <span className="font-medium">{user?.tenantName}</span> aujourd'hui.
         </p>
       </div>
 
+      {/* Cartes KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map(({ label, value, delta, icon: Icon, tone }) => (
-          <Card key={label} className="p-5">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                  {label}
-                </p>
-                <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-                  {label.includes("Produits") ? value : formatCurrency(value)}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-300">
-                <Icon className="h-5 w-5" />
-              </div>
+        {/* Ventes du jour */}
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-500">
+                Ventes du jour
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatCurrency(stats?.todaySales || 0)}
+              </p>
             </div>
-            <div className="mt-4 flex items-center gap-1.5">
-              <span
-                className={
-                  delta >= 0
-                    ? "flex items-center gap-0.5 text-xs font-semibold text-emerald-600"
-                    : "flex items-center gap-0.5 text-xs font-semibold text-red-600"
-                }
-              >
-                {delta >= 0 ? (
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                ) : (
-                  <ArrowDownRight className="h-3.5 w-3.5" />
-                )}
-                {Math.abs(delta)}%
-              </span>
-              <span className="text-xs text-slate-400">vs hier</span>
-              <Badge tone={tone} className="ml-auto">
-                Phase 1
-              </Badge>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <ShoppingCart className="h-5 w-5" />
             </div>
-          </Card>
-        ))}
+          </div>
+          <div className="mt-4 flex items-center gap-1.5">
+            <span className="flex items-center gap-0.5 text-xs font-semibold text-emerald-600">
+              <ArrowUpRight className="h-3.5 w-3.5" /> Aujourd'hui
+            </span>
+          </div>
+        </Card>
+
+        {/* Chiffre d'affaires */}
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-500">
+                Chiffre d'affaires
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatCurrency(stats?.totalRevenue || 0)}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <TrendingUp className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-1.5">
+            <span className="flex items-center gap-0.5 text-xs font-semibold text-emerald-600">
+              <ArrowUpRight className="h-3.5 w-3.5" /> Total
+            </span>
+          </div>
+        </Card>
+
+        {/* Bénéfice estimé */}
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-500">
+                Bénéfice estimé
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {formatCurrency(estimatedProfit)}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+              <Wallet className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-1.5">
+            <span className="text-xs text-slate-400">CA - Achats</span>
+          </div>
+        </Card>
+
+        {/* Produits en alerte */}
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-500">Alerte Stock</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+                {stats?.lowStockProducts || 0}
+              </p>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <Package className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-red-600">
+              Produits en rupture
+            </span>
+          </div>
+        </Card>
       </div>
 
       <Card className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              Ventes de la semaine
+              Ventes des 7 derniers jours
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Données de démonstration
+            <p className="text-sm text-slate-500">
+              Évolution de votre chiffre d'affaires
             </p>
           </div>
           <Badge tone="info">MAD</Badge>
         </div>
-        <div className="h-72 w-full">
+        <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={chartData}
@@ -146,7 +168,7 @@ export function DashboardPage() {
                 vertical={false}
               />
               <XAxis
-                dataKey="day"
+                dataKey="label"
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: "#94a3b8", fontSize: 12 }}
@@ -166,7 +188,7 @@ export function DashboardPage() {
               />
               <Area
                 type="monotone"
-                dataKey="ventes"
+                dataKey="value"
                 stroke="#3b82f6"
                 strokeWidth={2.5}
                 fill="url(#sales)"
@@ -175,6 +197,43 @@ export function DashboardPage() {
           </ResponsiveContainer>
         </div>
       </Card>
+
+      {/* Résumé rapide */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="p-5 flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Package className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Produits en catalogue</p>
+            <p className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats?.totalProducts || 0}
+            </p>
+          </div>
+        </Card>
+        <Card className="p-5 flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <Users className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Clients enregistrés</p>
+            <p className="text-xl font-bold text-slate-900 dark:text-white">
+              {stats?.totalCustomers || 0}
+            </p>
+          </div>
+        </Card>
+        <Card className="p-5 flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <ShoppingCart className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Total Achats</p>
+            <p className="text-xl font-bold text-slate-900 dark:text-white">
+              {formatCurrency(stats?.totalPurchases || 0)}
+            </p>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
