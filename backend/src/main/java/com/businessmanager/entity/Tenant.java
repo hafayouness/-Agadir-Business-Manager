@@ -29,6 +29,28 @@ public class Tenant {
     @Column(nullable = false)
     private boolean active = true;
 
+    
+    @Column(length = 255)
+    private String address;
+
+    @Column(length = 50)
+    private String phone;
+
+    @Column(length = 100)
+    private String email;
+
+    @Column(length = 50)
+    private String ice; 
+
+    @Column(length = 50)
+    private String rc;
+
+    @Column(length = 50)
+    private String patente;
+
+    @Column(length = 255)
+    private String logoUrl;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
