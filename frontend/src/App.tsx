@@ -13,6 +13,7 @@ import { SuppliersPage } from "./pages/suppliers/SuppliersPage";
 import { PurchasesPage } from "./pages/purchases/PurchasesPage";
 import { useEffect } from "react";
 import { useUiStore } from "./stores/ui.store";
+import { InvoicesPage } from "./pages/invoices/InvoicesPage";
 
 export default function App() {
   const theme = useUiStore((s) => s.theme);
@@ -44,6 +45,7 @@ export default function App() {
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/suppliers" element={<SuppliersPage />} />
             <Route path="/purchases" element={<PurchasesPage />} />
+            <Route path="/invoices" element={<InvoicesPage />} />
           </Route>
         </Route>
 

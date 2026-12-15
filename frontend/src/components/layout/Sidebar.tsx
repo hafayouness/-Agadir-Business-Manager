@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  Package,
   Warehouse,
   ShoppingCart,
   Users,
@@ -12,6 +11,8 @@ import {
   LogOut,
   Store,
   ChevronLeft,
+  PackagePlus,
+  Boxes,
 } from "lucide-react";
 import { useAuthStore } from "../../stores/auth.store";
 import { useUiStore } from "../../stores/ui.store";
@@ -19,10 +20,10 @@ import { cn } from "../../utils/cn";
 
 const navItems = [
   { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-  { to: "/products", label: "Produits", icon: Package },
+  { to: "/products", label: "Produits", icon: Boxes },
   { to: "/inventory", label: "Stock", icon: Warehouse },
   { to: "/pos", label: "Caisse (POS)", icon: ShoppingCart },
-  { to: "/purchases", label: "Achats", icon: ShoppingCart },
+  { to: "/purchases", label: "Achats", icon: PackagePlus },
   { to: "/customers", label: "Clients", icon: Users },
   { to: "/suppliers", label: "Fournisseurs", icon: Truck },
   { to: "/invoices", label: "Factures", icon: FileText },

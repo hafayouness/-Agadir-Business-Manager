@@ -10,4 +10,18 @@ export const saleService = {
     );
     return data.data;
   },
+  async getAll(): Promise<SaleResponse[]> {
+    const { data } = await api.get<ApiResponse<SaleResponse[]>>("/sales");
+    return data.data;
+  },
+  async getById(id: string): Promise<SaleResponse> {
+    const { data } = await api.get<ApiResponse<SaleResponse>>(`/sales/${id}`);
+    return data.data;
+  },
+  async downloadInvoice(saleId: string): Promise<Blob> {
+    const response = await api.get(`/sales/${saleId}/invoice`, {
+      responseType: "blob",
+    });
+    return response.data;
+  },
 };
