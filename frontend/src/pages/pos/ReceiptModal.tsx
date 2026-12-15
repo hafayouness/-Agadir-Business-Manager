@@ -1,6 +1,7 @@
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Download } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { formatCurrency } from "../../utils/format";
+import { saleService } from "../../services/saleService";
 
 export function ReceiptModal({
   sale,
@@ -9,6 +10,19 @@ export function ReceiptModal({
   sale: any;
   onClose: () => void;
 }) {
+  const handleDownload = async () => {
+    try {
+      const blob = await saleService.downloadInvoice(sale.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `facture_${sale.invoiceNumber}.pdf`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (e) {
+      alert("Erreur lors du téléchargement de la facture");
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden text-center">
@@ -38,6 +52,13 @@ export function ReceiptModal({
               {formatCurrency(sale.changeAmount)}
             </span>
           </div>
+          <Button
+            variant="outline"
+            onClick={handleDownload}
+            className="w-full gap-2"
+          >
+            <Download className="h-4 w-4" /> Télécharger la facture PDF
+          </Button>
           <Button onClick={onClose} className="w-full mt-4">
             Nouvelle vente
           </Button>

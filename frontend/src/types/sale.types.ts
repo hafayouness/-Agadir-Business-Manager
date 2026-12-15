@@ -22,4 +22,15 @@ export interface SaleResponse {
   paidAmount: number;
   changeAmount: number;
   paymentMethod: PaymentMethod;
+  createdAt: string;
+  customerName?: string;
+  items: {
+    productId: string;
+    name: string;
+    price: number;
+    quantity: number;
+    productName: string;
+    unitPrice: number;
+    totalPrice: number;
+  }[];
 }
