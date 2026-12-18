@@ -1,6 +1,8 @@
 package com.businessmanager.repository;
+import com.businessmanager.dto.report.TopProductDto;
 
 import com.businessmanager.entity.Sale;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,4 +22,18 @@ public interface SaleRepository extends JpaRepository<Sale, UUID> {
 
     @Query("SELECT SUM(s.totalAmount) FROM Sale s WHERE s.tenant.id = :tenantId")
     BigDecimal sumTotalRevenue(@Param("tenantId") UUID tenantId);
+     @Query("""
+        SELECT new com.businessmanager.dto.report.TopProductDto(
+            si.product.id,
+            si.product.name,
+            SUM(si.quantity),
+            SUM(si.totalPrice),
+            SUM((si.unitPrice - si.product.purchasePrice) * si.quantity)
+        )
+        FROM SaleItem si
+        WHERE si.tenant.id = :tenantId
+        GROUP BY si.product.id, si.product.name
+        ORDER BY SUM(si.quantity) DESC
+    """)
+    List<TopProductDto> findTopProducts(@Param("tenantId") UUID tenantId);
 }
