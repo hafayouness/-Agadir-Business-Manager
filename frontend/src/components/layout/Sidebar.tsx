@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   PackagePlus,
   Boxes,
+  Settings,
 } from "lucide-react";
 import { useAuthStore } from "../../stores/auth.store";
 import { useUiStore } from "../../stores/ui.store";
@@ -29,6 +30,7 @@ const navItems = [
   { to: "/invoices", label: "Factures", icon: FileText },
   { to: "/reports", label: "Rapports", icon: BarChart3 },
   { to: "/employees", label: "Employés", icon: UserCog },
+  { to: "/settings", label: "Paramètres", icon: Settings },
 ];
 
 export function Sidebar() {
