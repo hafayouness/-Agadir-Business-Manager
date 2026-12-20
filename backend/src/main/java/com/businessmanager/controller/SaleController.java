@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.businessmanager.security.TenantContext;
 
 import java.util.List;
 import java.util.UUID;
@@ -49,8 +50,13 @@ public class SaleController {
     @GetMapping("/{id}/invoice")
     @PreAuthorize("hasAnyRole('BUSINESS_OWNER', 'MANAGER', 'CASHIER')")
     public ResponseEntity<InputStreamResource> downloadInvoice(@PathVariable UUID id) {
-        var sale = saleRepository.findById(id)
-                .orElseThrow(() -> new BusinessException("Vente introuvable"));
+     
+        UUID tenantId = TenantContext.requireTenantId();
+
+        var sale = saleRepository
+        .findByIdAndTenantId(id, tenantId)
+        .orElseThrow(() ->
+            new BusinessException("Vente introuvable"));
 
         var bis = pdfService.generateInvoice(sale);
 

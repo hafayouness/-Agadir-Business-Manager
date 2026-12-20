@@ -13,6 +13,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import io.jsonwebtoken.JwtException;
+import org.springframework.security.core.AuthenticationException;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -21,55 +23,77 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtService jwtService;
-    private final CustomUserDetailsService userDetailsService;
+     private final JwtService jwtService;
+     private final CustomUserDetailsService userDetailsService;
 
-    @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest request,
-                                    @NonNull HttpServletResponse response,
-                                    @NonNull FilterChain chain) throws ServletException, IOException {
-        
+     @Override
+     protected void doFilterInternal(
+        @NonNull HttpServletRequest request,
+        @NonNull HttpServletResponse response,
+        @NonNull FilterChain chain)
+        throws ServletException, IOException {
+
+     TenantContext.clear();
+
+     try {
+
         String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            chain.doFilter(request, response);
-            return;
-        }
 
-        String token = header.substring(7);
-        
-        if (!jwtService.isValid(token)) {
-            chain.doFilter(request, response);
-            return;
-        }
+        if (header != null && header.startsWith("Bearer ")) {
 
-        try {
-            Claims claims = jwtService.parse(token);
-            String subject = claims.getSubject(); // L'UUID de l'utilisateur
+            try {
 
-            if (subject != null) {
-                // 👇 On charge par UUID
-                UserDetails userDetails = userDetailsService.loadUserByUsername(subject);
+                String token = header.substring(7);
 
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                Claims claims = jwtService.parseAccessToken(token);
 
-                // Remplit le TenantContext
+                UUID userId = UUID.fromString(claims.getSubject());
+
+                var account = userDetailsService.loadJwtAccount(userId);
+
                 String tenantId = claims.get("tenantId", String.class);
-                if (tenantId != null && !tenantId.isBlank()) {
+
+                if (!account.tenantId().equals(tenantId)) {
+                    throw new JwtException("Tenant invalide");
+                }
+
+                if (!tenantId.isBlank()) {
                     TenantContext.setTenantId(UUID.fromString(tenantId));
                 }
+
+                var auth = new UsernamePasswordAuthenticationToken(
+                    account.userDetails(),
+                    null,
+                    account.userDetails().getAuthorities()
+                );
+
+                auth.setDetails(
+                    new WebAuthenticationDetailsSource()
+                        .buildDetails(request)
+                );
+
+                SecurityContextHolder.getContext()
+                        .setAuthentication(auth);
+
+            } catch (JwtException |
+                     AuthenticationException |
+                     IllegalArgumentException e) {
+
+                SecurityContextHolder.clearContext();
+
+                response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "Token invalide"
+                );
+
+                return;
             }
-        } catch (Exception e) {
-            System.out.println("❌ JWT ERROR: " + e.getMessage());
-            SecurityContextHolder.clearContext();
         }
 
-        try {
-            chain.doFilter(request, response);
-        } finally {
-            TenantContext.clear();
-        }
+        chain.doFilter(request, response);
+
+     } finally {
+        TenantContext.clear();
+     }
     }
 }

@@ -7,6 +7,8 @@ import org.aspectj.lang.annotation.Before;
 import org.hibernate.Session;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Aspect
 @Component
 public class TenantFilterAspect {
@@ -16,14 +18,16 @@ public class TenantFilterAspect {
 
     @Before("execution(* com.businessmanager.repository..*(..))")
     public void enableTenantFilter() {
-        try {
-            var tenantId = TenantContext.getTenantId();
-            if (tenantId != null) {
-                Session session = entityManager.unwrap(Session.class);
-                session.enableFilter("tenantFilter").setParameter("tenantId", tenantId);
-            }
-        } catch (Exception e) {
-            
+
+        UUID tenantId = TenantContext.getTenantId();
+
+        if (tenantId == null) {
+            return;
         }
+
+        Session session = entityManager.unwrap(Session.class);
+
+        session.enableFilter("tenantFilter")
+               .setParameter("tenantId", tenantId);
     }
 }
