@@ -44,8 +44,8 @@ public class SaleServiceImpl implements SaleService {
         sale.setItems(new ArrayList<>());
 
         if (request.customerId() != null) {
-            Customer customer = customerRepository.findById(request.customerId())
-                    .orElseThrow(() -> new BusinessException("Client introuvable"));
+           Customer customer = customerRepository.findByIdAndTenantId(request.customerId(), tenantId).orElseThrow(() ->
+            new BusinessException("Client introuvable"));
             sale.setCustomer(customer);
         }
 
@@ -93,12 +93,17 @@ public class SaleServiceImpl implements SaleService {
                 .collect(Collectors.toList());
     }
 
+   
     @Override
     public SaleDto getSaleById(UUID id) {
+
         UUID tenantId = TenantContext.requireTenantId();
-        Sale sale = saleRepository.findById(id)
-                .filter(s -> s.getTenant().getId().equals(tenantId))
-                .orElseThrow(() -> new BusinessException("Vente introuvable"));
+
+         Sale sale = saleRepository
+            .findByIdAndTenantId(id, tenantId)
+            .orElseThrow(() ->
+                new BusinessException("Vente introuvable"));
+
         return mapToDto(sale);
     }
 

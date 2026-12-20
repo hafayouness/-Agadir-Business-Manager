@@ -12,10 +12,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
 
 @Repository
 public interface SaleRepository extends JpaRepository<Sale, UUID> {
     List<Sale> findByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+    Optional<Sale> findByIdAndTenantId(UUID id, UUID tenantId);
     
     @Query("SELECT SUM(s.totalAmount) FROM Sale s WHERE s.tenant.id = :tenantId AND s.createdAt >= :start AND s.createdAt <= :end")
     BigDecimal sumSalesBetween(@Param("tenantId") UUID tenantId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);

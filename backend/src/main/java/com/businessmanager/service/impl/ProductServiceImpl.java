@@ -60,8 +60,8 @@ public class ProductServiceImpl implements ProductService {
         product.setActive(true);
 
         if (request.categoryId() != null) {
-            Category category = categoryRepository.findById(request.categoryId())
-                    .orElseThrow(() -> new BusinessException("Catégorie introuvable"));
+            Category category = categoryRepository.findByIdAndTenantId(request.categoryId(), tenantId).orElseThrow(() ->
+            new BusinessException("Catégorie introuvable"));
             product.setCategory(category);
         }
 
@@ -85,8 +85,9 @@ public class ProductServiceImpl implements ProductService {
         product.setMinimumStock(request.minimumStock());
 
         if (request.categoryId() != null) {
-            Category category = categoryRepository.findById(request.categoryId())
-                    .orElseThrow(() -> new BusinessException("Catégorie introuvable"));
+            Category category = categoryRepository.findByIdAndTenantId(
+            request.categoryId(), tenantId
+            ).orElseThrow(() -> new BusinessException("Catégorie introuvable"));
             product.setCategory(category);
         } else {
             product.setCategory(null);

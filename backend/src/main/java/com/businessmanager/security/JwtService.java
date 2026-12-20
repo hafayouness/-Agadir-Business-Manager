@@ -29,15 +29,27 @@ public class JwtService {
         this.refreshExpirationMs = refreshExpirationMs;
     }
 
-    public String generateAccessToken(UUID userId, String email, String role, UUID tenantId) {
-        return buildToken(Map.of(
-                "role", role,
-                "tenantId", tenantId == null ? "" : tenantId.toString()
-        ), userId.toString(), email, accessExpirationMs);
+    public String generateAccessToken(
+        UUID userId,
+        String email,
+        String role,
+        UUID tenantId) {
+
+     return buildToken(Map.of(
+        "role", role,
+        "tenantId", tenantId == null ? "" : tenantId.toString(),
+        "tokenType", "ACCESS"
+    ), userId.toString(), email, accessExpirationMs);
     }
 
     public String generateRefreshToken(UUID userId, String email) {
-        return buildToken(Map.of(), userId.toString(), email, refreshExpirationMs);
+
+     return buildToken(
+        Map.of("tokenType", "REFRESH"),
+        userId.toString(),
+        email,
+        refreshExpirationMs
+     );
     }
 
     private String buildToken(Map<String, Object> claims, String subject, String email, long ttlMs) {
@@ -57,11 +69,27 @@ public class JwtService {
     }
 
     public Claims parse(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    return Jwts.parser()
+            .verifyWith(signingKey)
+            .requireIssuer("agadir-business-manager")
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+    }
+    public Claims parseAccessToken(String token) {
+
+       Claims claims = parse(token);
+
+        if (!"ACCESS".equals(claims.get("tokenType", String.class))
+            || claims.getSubject() == null
+            || claims.getExpiration() == null) {
+
+          throw new io.jsonwebtoken.JwtException(
+            "Access token invalide"
+         );
+        }
+
+        return claims;
     }
 
     public boolean isValid(String token) {
