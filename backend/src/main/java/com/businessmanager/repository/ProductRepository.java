@@ -18,4 +18,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     @Query("SELECT COUNT(p) FROM Product p WHERE p.tenant.id = :tenantId AND p.currentStock <= p.minimumStock")
     Long countLowStockProducts(@Param("tenantId") UUID tenantId);
+    boolean existsByTenantIdAndCategoryId(
+        UUID tenantId, UUID categoryId
+);
 }
