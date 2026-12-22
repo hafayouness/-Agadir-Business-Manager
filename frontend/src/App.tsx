@@ -16,6 +16,7 @@ import { useUiStore } from "./stores/ui.store";
 import { InvoicesPage } from "./pages/invoices/InvoicesPage";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { ReportsPage } from "./pages/reports/ReportsPage";
+import { CategoriesPage } from "./pages/categories/CategoriesPage";
 
 export default function App() {
   const theme = useUiStore((s) => s.theme);
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
           </Route>
         </Route>
 
