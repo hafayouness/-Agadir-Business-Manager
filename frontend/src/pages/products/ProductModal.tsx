@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { X } from "lucide-react";
 import type { Product } from "../../types/product.types";
+import { useCategories } from "../../hooks/useCategories";
 
 const schema = z.object({
   name: z.string().min(2, "Nom requis"),
@@ -15,9 +16,8 @@ const schema = z.object({
   purchasePrice: z.number().min(0, "Prix invalide"),
   currentStock: z.number().min(0, "Stock invalide"),
   minimumStock: z.number().min(0, "Stock min invalide"),
+  categoryId: z.string().uuid().or(z.literal("")).optional(),
 });
-
-type FormValues = z.infer<typeof schema>;
 
 interface Props {
   isOpen: boolean;
@@ -41,6 +41,9 @@ export function ProductModal({ isOpen, onClose, productToEdit }: Props) {
       purchasePrice: 0,
     },
   });
+  const { data: categories = [], isLoading: loadingCategories } =
+    useCategories();
+  type FormValues = z.infer<typeof schema>;
 
   useEffect(() => {
     if (productToEdit) {
@@ -113,6 +116,26 @@ export function ProductModal({ isOpen, onClose, productToEdit }: Props) {
               {...register("sellingPrice", { valueAsNumber: true })}
               error={errors.sellingPrice?.message}
             />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium">Catégorie</label>
+
+            <select
+              {...register("categoryId")}
+              disabled={loadingCategories}
+              className="w-full rounded-lg border p-2.5
+               dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="">
+                {loadingCategories ? "Chargement..." : "Sans catégorie"}
+              </option>
+
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Input

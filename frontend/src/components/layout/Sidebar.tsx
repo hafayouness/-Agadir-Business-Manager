@@ -14,6 +14,7 @@ import {
   PackagePlus,
   Boxes,
   Settings,
+  Tags,
 } from "lucide-react";
 import { useAuthStore } from "../../stores/auth.store";
 import { useUiStore } from "../../stores/ui.store";
@@ -24,6 +25,11 @@ const navItems = [
   { to: "/products", label: "Produits", icon: Boxes },
   { to: "/inventory", label: "Stock", icon: Warehouse },
   { to: "/pos", label: "Caisse (POS)", icon: ShoppingCart },
+  {
+    to: "/categories",
+    label: "Catégories",
+    icon: Tags,
+  },
   { to: "/purchases", label: "Achats", icon: PackagePlus },
   { to: "/customers", label: "Clients", icon: Users },
   { to: "/suppliers", label: "Fournisseurs", icon: Truck },

@@ -49,9 +49,14 @@ export function ProductsPage() {
     }
   };
 
-  const filteredProducts = products?.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filteredProducts = products?.filter((p) => {
+    const keyword = search.toLowerCase();
+
+    return (
+      p.name.toLowerCase().includes(keyword) ||
+      (p.categoryName ?? "").toLowerCase().includes(keyword)
+    );
+  });
 
   if (isLoading) return <Spinner />;
 
@@ -87,6 +92,7 @@ export function ProductsPage() {
             <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50">
               <tr>
                 <th className="px-6 py-3 rounded-l-lg">Produit</th>
+                <th className="px-6 py-3">Catégorie</th>
                 <th className="px-6 py-3">Prix Vente</th>
                 <th className="px-6 py-3">Stock</th>
                 <th className="px-6 py-3 rounded-r-lg text-right">Actions</th>
@@ -100,6 +106,15 @@ export function ProductsPage() {
                 >
                   <td className="px-6 py-4 font-medium text-slate-900 dark:text-white">
                     {product.name}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span
+                      className="rounded-full bg-blue-50 px-3 py-1
+                   text-xs font-medium text-blue-700
+                   dark:bg-blue-900/30 dark:text-blue-300"
+                    >
+                      {product.categoryName || "Sans catégorie"}
+                    </span>
                   </td>
                   <td className="px-6 py-4 font-semibold">
                     {formatCurrency(product.sellingPrice)}
@@ -134,7 +149,7 @@ export function ProductsPage() {
               {filteredProducts?.length === 0 && (
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     <Package className="h-12 w-12 mx-auto mb-4 text-slate-300" />
