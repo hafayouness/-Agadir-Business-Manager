@@ -13,6 +13,9 @@ import com.businessmanager.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.businessmanager.entity.MovementType;
+import com.businessmanager.service.StockService;
+import com.businessmanager.repository.StockMovementRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +27,8 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final StockService stockService;
+    private final StockMovementRepository stockMovementRepository;
 
     @Override
     public List<ProductDto> getAllProducts() {
@@ -55,7 +60,7 @@ public class ProductServiceImpl implements ProductService {
         product.setBarcode(request.barcode());
         product.setSellingPrice(request.sellingPrice());
         product.setPurchasePrice(request.purchasePrice());
-        product.setCurrentStock(request.currentStock());
+        product.setCurrentStock(0);;
         product.setMinimumStock(request.minimumStock());
         product.setActive(true);
 
@@ -65,23 +70,35 @@ public class ProductServiceImpl implements ProductService {
             product.setCategory(category);
         }
 
-        productRepository.save(product);
-        return mapToDto(product);
+        Product savedProduct = productRepository.save(product);
+
+        if (request.currentStock() > 0) 
+        {
+           savedProduct = stockService.move(
+            savedProduct.getId(),
+            request.currentStock(),
+            MovementType.INITIAL,
+            "Stock initial du produit"
+         );
+        }
+
+     return mapToDto(savedProduct);
     }
 
     @Override
     @Transactional
     public ProductDto updateProduct(UUID id, ProductRequest request) {
         UUID tenantId = TenantContext.requireTenantId();
-        Product product = productRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new BusinessException("Produit introuvable"));
+        Product product = productRepository
+        .findByIdAndTenantIdForUpdate(id, tenantId)
+        .orElseThrow(() ->
+                new BusinessException("Produit introuvable"));
 
         product.setName(request.name());
         product.setSku(request.sku());
         product.setBarcode(request.barcode());
         product.setSellingPrice(request.sellingPrice());
         product.setPurchasePrice(request.purchasePrice());
-        product.setCurrentStock(request.currentStock());
         product.setMinimumStock(request.minimumStock());
 
         if (request.categoryId() != null) {
@@ -100,11 +117,24 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void deleteProduct(UUID id) {
+
         UUID tenantId = TenantContext.requireTenantId();
-        Product product = productRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new BusinessException("Produit introuvable"));
-        productRepository.delete(product);
-    }
+
+        Product product = productRepository
+            .findByIdAndTenantIdForUpdate(id, tenantId)
+            .orElseThrow(() ->
+                    new BusinessException("Produit introuvable"));
+
+        if (stockMovementRepository.existsByTenantIdAndProductId(
+            tenantId, id)) {
+
+           throw new BusinessException(
+                "Impossible de supprimer un produit ayant un historique de stock"
+           );
+       }
+
+      productRepository.delete(product);
+   }
 
     private ProductDto mapToDto(Product product) {
         return new ProductDto(

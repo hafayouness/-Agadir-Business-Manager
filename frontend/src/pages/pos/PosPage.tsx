@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+
 import {
   Search,
   ShoppingCart,
@@ -15,8 +15,11 @@ import { Button } from "../../components/ui/Button";
 import { formatCurrency } from "../../utils/format";
 import type { CartItem, PaymentMethod } from "../../types/sale.types";
 import { ReceiptModal } from "./ReceiptModal";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateStockQueries } from "../../utils/stock";
 
 export function PosPage() {
+  const queryClient = useQueryClient();
   const { data: products } = useQuery({
     queryKey: ["products"],
     queryFn: productService.getAll,
@@ -96,6 +99,11 @@ export function PosPage() {
         paidAmount: paymentMethod === "CASH" ? paidAmount : total,
       });
       setReceiptData(sale);
+      void invalidateStockQueries(queryClient);
+
+      void queryClient.invalidateQueries({
+        queryKey: ["sales"],
+      });
       setCart([]);
       setPaidAmount(0);
     } catch (e: any) {

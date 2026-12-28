@@ -2,10 +2,13 @@ package com.businessmanager.service.impl;
 
 import com.businessmanager.dto.product.ProductRequest;
 import com.businessmanager.entity.Product;
+import com.businessmanager.entity.Tenant;
 import com.businessmanager.exception.BusinessException;
 import com.businessmanager.repository.CategoryRepository;
 import com.businessmanager.repository.ProductRepository;
+import com.businessmanager.repository.StockMovementRepository;
 import com.businessmanager.security.TenantContext;
+import com.businessmanager.service.StockService;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +31,12 @@ class ProductServiceImplTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private StockMovementRepository stockMovementRepository;
+
+    @Mock
+    private StockService stockService;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -58,13 +67,20 @@ class ProductServiceImplTest {
                 productId, tenantA))
                 .thenReturn(Optional.empty());
 
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> productService.getProductById(productId)
         );
 
+        assertEquals(
+                "Produit introuvable",
+                exception.getMessage()
+        );
+
         verify(productRepository)
                 .findByIdAndTenantId(productId, tenantA);
+
+        verifyNoInteractions(stockService);
     }
 
     @Test
@@ -76,49 +92,72 @@ class ProductServiceImplTest {
                 categoryId, tenantA))
                 .thenReturn(Optional.empty());
 
-        assertThrows(
+        BusinessException exception = assertThrows(
                 BusinessException.class,
                 () -> productService.createProduct(request)
         );
 
+        assertEquals(
+                "Catégorie introuvable",
+                exception.getMessage()
+        );
+
+        verify(categoryRepository)
+                .findByIdAndTenantId(categoryId, tenantA);
+
         verify(productRepository, never())
                 .save(any(Product.class));
+
+        verifyNoInteractions(stockService);
     }
 
     @Test
     void shouldRejectForeignCategoryOnUpdate() {
 
-    UUID productId = UUID.randomUUID();
+        UUID productId = UUID.randomUUID();
 
-    Product product = new Product();
+        Tenant tenant = new Tenant();
+        tenant.setId(tenantA);
 
-    when(productRepository.findByIdAndTenantId(
-            productId, tenantA))
-            .thenReturn(Optional.of(product));
+        Product product = new Product();
+        product.setId(productId);
+        product.setTenant(tenant);
+        product.setName("Produit test");
+        product.setCurrentStock(20);
+        product.setActive(true);
 
-    when(categoryRepository.findByIdAndTenantId(
-            categoryId, tenantA))
-            .thenReturn(Optional.empty());
+        when(productRepository.findByIdAndTenantIdForUpdate(
+                productId, tenantA))
+                .thenReturn(Optional.of(product));
 
-    BusinessException exception = assertThrows(
-            BusinessException.class,
-            () -> productService.updateProduct(
-                    productId, createRequest())
-    );
+        when(categoryRepository.findByIdAndTenantId(
+                categoryId, tenantA))
+                .thenReturn(Optional.empty());
 
-    assertEquals(
-            "Catégorie introuvable",
-            exception.getMessage()
-    );
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> productService.updateProduct(
+                        productId, createRequest()
+                )
+        );
 
-    verify(productRepository)
-            .findByIdAndTenantId(productId, tenantA);
+        assertEquals(
+                "Catégorie introuvable",
+                exception.getMessage()
+        );
 
-    verify(categoryRepository)
-            .findByIdAndTenantId(categoryId, tenantA);
+        verify(productRepository)
+                .findByIdAndTenantIdForUpdate(
+                        productId, tenantA
+                );
 
-    verify(productRepository, never())
-            .save(any(Product.class));
+        verify(categoryRepository)
+                .findByIdAndTenantId(categoryId, tenantA);
+
+        verify(productRepository, never())
+                .save(any(Product.class));
+
+        verifyNoInteractions(stockService);
     }
 
     private ProductRequest createRequest() {

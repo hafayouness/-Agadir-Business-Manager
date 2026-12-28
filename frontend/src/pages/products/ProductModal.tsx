@@ -9,6 +9,7 @@ import { Input } from "../../components/ui/Input";
 import { X } from "lucide-react";
 import type { Product } from "../../types/product.types";
 import { useCategories } from "../../hooks/useCategories";
+import { invalidateStockQueries } from "../../utils/stock";
 
 const schema = z.object({
   name: z.string().min(2, "Nom requis"),
@@ -71,7 +72,7 @@ export function ProductModal({ isOpen, onClose, productToEdit }: Props) {
       return productService.create(data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      void invalidateStockQueries(queryClient);
       onClose();
     },
   });
@@ -139,8 +140,11 @@ export function ProductModal({ isOpen, onClose, productToEdit }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="Stock"
+              label={productToEdit ? "Stock actuel" : "Stock initial"}
               type="number"
+              min={0}
+              step={1}
+              readOnly={!!productToEdit}
               {...register("currentStock", { valueAsNumber: true })}
               error={errors.currentStock?.message}
             />

@@ -13,6 +13,8 @@ import com.businessmanager.service.PurchaseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.businessmanager.service.StockService;
+import java.util.Comparator;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -26,7 +28,8 @@ public class PurchaseServiceImpl implements PurchaseService {
 
     private final PurchaseRepository purchaseRepository;
     private final SupplierRepository supplierRepository;
-    private final ProductRepository productRepository;
+
+    private final StockService stockService;
 
     @Override
     public List<PurchaseDto> getAll() {
@@ -57,31 +60,40 @@ public class PurchaseServiceImpl implements PurchaseService {
         purchase.setSupplier(supplier);
         purchase.setReferenceNumber(request.referenceNumber() != null ? request.referenceNumber() : "ACH-" + System.currentTimeMillis());
         purchase.setTotalAmount(BigDecimal.ZERO);
-        purchase.setPaidAmount(request.paidAmount()); // 👈 AJOUT ICI
+        purchase.setPaidAmount(request.paidAmount()); 
         purchase.setItems(new ArrayList<>());
 
         BigDecimal total = BigDecimal.ZERO;
 
-        for (var itemReq : request.items()) {
-            Product product = productRepository.findByIdAndTenantId(itemReq.productId(), tenantId)
-                    .orElseThrow(() -> new BusinessException("Produit introuvable"));
+        for (var itemReq : request.items().stream()
+        .sorted(Comparator.comparing(item -> item.productId()))
+        .toList()) {
 
-            product.setCurrentStock(product.getCurrentStock() + itemReq.quantity());
-            productRepository.save(product);
-
-            BigDecimal lineTotal = itemReq.unitPrice().multiply(BigDecimal.valueOf(itemReq.quantity()));
-
-            PurchaseItem item = new PurchaseItem();
-            item.setTenant(tenant);
-            item.setPurchase(purchase);
-            item.setProduct(product);
-            item.setQuantity(itemReq.quantity());
-            item.setUnitPrice(itemReq.unitPrice());
-            item.setTotalPrice(lineTotal);
-
-            purchase.getItems().add(item);
-            total = total.add(lineTotal);
+        if (itemReq.quantity() == null || itemReq.quantity() <= 0) {
+        throw new BusinessException("Quantité invalide");
         }
+
+    Product product = stockService.move(
+            itemReq.productId(),
+            itemReq.quantity(),
+            MovementType.PURCHASE,
+            purchase.getReferenceNumber()
+        );
+
+        BigDecimal lineTotal = itemReq.unitPrice()
+            .multiply(BigDecimal.valueOf(itemReq.quantity()));
+
+        PurchaseItem item = new PurchaseItem();
+
+        item.setTenant(tenant);
+        item.setPurchase(purchase);
+        item.setProduct(product);
+        item.setTotalPrice(lineTotal);
+
+        purchase.getItems().add(item);
+
+        total = total.add(lineTotal);
+    }
 
         purchase.setTotalAmount(total);
 

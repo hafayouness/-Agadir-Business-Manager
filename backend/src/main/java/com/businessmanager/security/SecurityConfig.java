@@ -46,8 +46,13 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, e) ->
+                 response.setStatus(401))
+                .accessDeniedHandler((request, response, e) ->
+                 response.setStatus(403))
+                );
         return http.build();
     }
 

@@ -22,6 +22,7 @@ import { Spinner } from "../../components/ui/Spinner";
 import { formatCurrency } from "../../utils/format";
 import { useAuthStore } from "../../stores/auth.store";
 import { dashboardService } from "../../services/dashboardService";
+import { StockAlerts } from "../../components/stock/StockAlerts";
 
 export function DashboardPage() {
   const { user } = useAuthStore();
@@ -50,10 +51,9 @@ export function DashboardPage() {
           <span className="font-medium">{user?.tenantName}</span> aujourd'hui.
         </p>
       </div>
+      <StockAlerts showLink />
 
-      {/* Cartes KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Ventes du jour */}
         <Card className="p-5">
           <div className="flex items-start justify-between">
             <div>

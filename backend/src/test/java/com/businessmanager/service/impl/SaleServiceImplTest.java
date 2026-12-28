@@ -5,9 +5,9 @@ import com.businessmanager.dto.sale.SaleItemRequest;
 import com.businessmanager.entity.PaymentMethod;
 import com.businessmanager.exception.BusinessException;
 import com.businessmanager.repository.CustomerRepository;
-import com.businessmanager.repository.ProductRepository;
 import com.businessmanager.repository.SaleRepository;
 import com.businessmanager.security.TenantContext;
+import com.businessmanager.service.StockService;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,10 +30,10 @@ class SaleServiceImplTest {
     private SaleRepository saleRepository;
 
     @Mock
-    private ProductRepository productRepository;
+    private CustomerRepository customerRepository;
 
     @Mock
-    private CustomerRepository customerRepository;
+    private StockService stockService;
 
     @InjectMocks
     private SaleServiceImpl saleService;
@@ -68,7 +68,10 @@ class SaleServiceImplTest {
         verify(saleRepository)
                 .findByIdAndTenantId(saleId, tenantA);
 
-        verify(saleRepository, never()).findById(saleId);
+        verify(saleRepository, never())
+                .findById(saleId);
+
+        verifyNoInteractions(stockService);
     }
 
     @Test
@@ -93,6 +96,9 @@ class SaleServiceImplTest {
                 () -> saleService.createSale(request)
         );
 
-        verifyNoInteractions(productRepository, saleRepository);
+        verify(customerRepository)
+                .findByIdAndTenantId(customerId, tenantA);
+
+        verifyNoInteractions(stockService, saleRepository);
     }
 }

@@ -2,7 +2,6 @@ package com.businessmanager.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "stock_movements", indexes = {
@@ -21,11 +20,17 @@ public class StockMovement extends BaseTenantEntity {
     private Product product;
 
     @Column(nullable = false)
-    private Integer quantity; 
+    private Integer quantity;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private MovementType type; 
+    private MovementType type;
 
     private String reason;
+
+    @Column(name = "stock_before")
+    private Integer stockBefore;
+
+    @Column(name = "stock_after")
+    private Integer stockAfter;
 }
