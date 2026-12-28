@@ -13,6 +13,9 @@ import com.businessmanager.service.SaleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.businessmanager.service.StockService;
+import java.util.Comparator;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -27,6 +30,7 @@ public class SaleServiceImpl implements SaleService {
     private final SaleRepository saleRepository;
     private final ProductRepository productRepository;
     private final CustomerRepository customerRepository;
+    private final StockService stockService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -51,30 +55,37 @@ public class SaleServiceImpl implements SaleService {
 
         BigDecimal total = BigDecimal.ZERO;
 
-        for (var itemReq : request.items()) {
-            Product product = productRepository.findByIdAndTenantId(itemReq.productId(), tenantId)
-                    .orElseThrow(() -> new BusinessException("Produit introuvable"));
+        for (var itemReq : request.items().stream()
+        .sorted(Comparator.comparing(item -> item.productId()))
+        .toList()) {
 
-            if (product.getCurrentStock() < itemReq.quantity()) {
-                throw new BusinessException("Stock insuffisant pour : " + product.getName());
-            }
-
-            product.setCurrentStock(product.getCurrentStock() - itemReq.quantity());
-            productRepository.save(product);
-
-            BigDecimal lineTotal = product.getSellingPrice().multiply(BigDecimal.valueOf(itemReq.quantity()));
-            
-            SaleItem saleItem = new SaleItem();
-            saleItem.setTenant(tenant);
-            saleItem.setSale(sale);
-            saleItem.setProduct(product);
-            saleItem.setQuantity(itemReq.quantity());
-            saleItem.setUnitPrice(product.getSellingPrice());
-            saleItem.setTotalPrice(lineTotal);
-
-            sale.getItems().add(saleItem);
-            total = total.add(lineTotal);
+       if (itemReq.quantity() == null || itemReq.quantity() <= 0) {
+        throw new BusinessException("Quantité invalide");
         }
+
+        Product product = stockService.move(
+            itemReq.productId(),
+            -itemReq.quantity(),
+            MovementType.SALE,
+            sale.getInvoiceNumber()
+       );
+
+        BigDecimal lineTotal = product.getSellingPrice()
+            .multiply(BigDecimal.valueOf(itemReq.quantity()));
+
+        SaleItem saleItem = new SaleItem();
+
+        saleItem.setTenant(tenant);
+        saleItem.setSale(sale);
+        saleItem.setProduct(product);
+        saleItem.setQuantity(itemReq.quantity());
+        saleItem.setUnitPrice(product.getSellingPrice());
+        saleItem.setTotalPrice(lineTotal);
+
+        sale.getItems().add(saleItem);
+
+        total = total.add(lineTotal);
+    }
 
         if (request.paidAmount().compareTo(total) < 0 && request.paymentMethod() != PaymentMethod.CREDIT) {
             throw new BusinessException("Montant payé insuffisant. Total : " + total);

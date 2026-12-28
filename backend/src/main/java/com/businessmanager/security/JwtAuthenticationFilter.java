@@ -81,10 +81,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 SecurityContextHolder.clearContext();
 
-                response.sendError(
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    "Token invalide"
-                );
+               response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+               response.setContentType("application/json");
+
+              response.getWriter().write(
+             "{\"message\":\"Token invalide ou expiré\"}"
+              );
 
                 return;
             }

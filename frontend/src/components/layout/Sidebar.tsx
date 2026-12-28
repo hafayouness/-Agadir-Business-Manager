@@ -19,6 +19,7 @@ import {
 import { useAuthStore } from "../../stores/auth.store";
 import { useUiStore } from "../../stores/ui.store";
 import { cn } from "../../utils/cn";
+import { canManageStock } from "../../utils/stock";
 
 const navItems = [
   { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
@@ -74,24 +75,28 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-        {navItems.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
-              )
-            }
-            title={sidebarCollapsed ? label : undefined}
-          >
-            <Icon className="h-5 w-5 shrink-0" />
-            {!sidebarCollapsed && <span className="truncate">{label}</span>}
-          </NavLink>
-        ))}
+        {navItems
+          .filter(
+            (item) => item.to !== "/inventory" || canManageStock(user?.role),
+          )
+          .map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
+                )
+              }
+              title={sidebarCollapsed ? label : undefined}
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              {!sidebarCollapsed && <span className="truncate">{label}</span>}
+            </NavLink>
+          ))}
       </nav>
 
       <div className="border-t border-slate-200 p-2 dark:border-slate-800">

@@ -6,6 +6,7 @@ import { productService } from "../../services/productService";
 import { purchaseService } from "../../services/purchase.service";
 import { Button } from "../../components/ui/Button";
 import { formatCurrency } from "../../utils/format";
+import { invalidateStockQueries } from "../../utils/stock";
 
 interface Props {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export function PurchaseModal({ isOpen, onClose }: Props) {
     mutationFn: purchaseService.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["purchases"] });
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      void invalidateStockQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ["suppliers"] });
       resetForm();
       onClose();
