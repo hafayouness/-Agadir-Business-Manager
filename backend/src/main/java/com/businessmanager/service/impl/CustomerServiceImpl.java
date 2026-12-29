@@ -11,6 +11,8 @@ import com.businessmanager.service.CustomerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.businessmanager.util.MoneyAmounts;
+import com.businessmanager.repository.CustomerPaymentRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -22,6 +24,7 @@ import java.util.stream.Collectors;
 public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
+    private final CustomerPaymentRepository customerPaymentRepository;
 
     @Override
     public List<CustomerDto> getAll() {
@@ -42,7 +45,13 @@ public class CustomerServiceImpl implements CustomerService {
         customer.setPhone(request.phone());
         customer.setEmail(request.email());
         customer.setAddress(request.address());
-        customer.setTotalDebt(request.initialDebt() != null ? request.initialDebt() : BigDecimal.ZERO);
+        customer.setTotalDebt(
+        MoneyAmounts.nonNegative(
+                request.initialDebt() != null
+                        ? request.initialDebt()
+                        : BigDecimal.ZERO
+            )
+        );
 
         customerRepository.save(customer);
         return mapToDto(customer);
@@ -51,29 +60,52 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional
     public CustomerDto update(UUID id, CustomerRequest request) {
+
         UUID tenantId = TenantContext.requireTenantId();
-        Customer customer = customerRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new BusinessException("Client introuvable"));
+
+        Customer customer = customerRepository
+            .findByIdAndTenantIdForUpdate(id, tenantId)
+            .orElseThrow(() ->
+                    new BusinessException("Client introuvable"));
 
         customer.setFullName(request.fullName());
         customer.setPhone(request.phone());
         customer.setEmail(request.email());
         customer.setAddress(request.address());
-        if (request.initialDebt() != null) customer.setTotalDebt(request.initialDebt());
 
         customerRepository.save(customer);
+
         return mapToDto(customer);
     }
 
     @Override
     @Transactional
     public void delete(UUID id) {
-        UUID tenantId = TenantContext.requireTenantId();
-        Customer customer = customerRepository.findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() -> new BusinessException("Client introuvable"));
-        customerRepository.delete(customer);
+
+    UUID tenantId = TenantContext.requireTenantId();
+
+    Customer customer = customerRepository
+            .findByIdAndTenantIdForUpdate(id, tenantId)
+            .orElseThrow(() ->
+                    new BusinessException("Client introuvable"));
+
+    if (customer.getTotalDebt().signum() != 0) {
+
+        throw new BusinessException(
+                "Impossible de supprimer un client ayant une dette"
+        );
     }
 
+    if (customerPaymentRepository
+            .existsByTenantIdAndCustomerId(tenantId, id)) {
+
+        throw new BusinessException(
+                "Ce client possède un historique de règlements"
+        );
+    }
+
+    customerRepository.delete(customer);
+    }
     private CustomerDto mapToDto(Customer c) {
         return new CustomerDto(c.getId(), c.getFullName(), c.getPhone(), c.getEmail(), c.getAddress(), c.getTotalDebt());
     }

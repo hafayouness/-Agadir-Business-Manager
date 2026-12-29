@@ -87,8 +87,7 @@ class SaleServiceImplTest {
                 BigDecimal.valueOf(100)
         );
 
-        when(customerRepository.findByIdAndTenantId(
-                customerId, tenantA))
+        when(customerRepository.findByIdAndTenantIdForUpdate(customerId, tenantA))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -97,7 +96,7 @@ class SaleServiceImplTest {
         );
 
         verify(customerRepository)
-                .findByIdAndTenantId(customerId, tenantA);
+        .findByIdAndTenantIdForUpdate(customerId, tenantA);
 
         verifyNoInteractions(stockService, saleRepository);
     }
