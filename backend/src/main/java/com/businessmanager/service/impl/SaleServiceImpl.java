@@ -16,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.businessmanager.service.StockService;
 import java.util.Comparator;
 import jakarta.validation.Valid;
+import com.businessmanager.util.MoneyAmounts;
+import java.util.Comparator;
+
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -32,46 +35,80 @@ public class SaleServiceImpl implements SaleService {
     private final CustomerRepository customerRepository;
     private final StockService stockService;
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
+    
+   @Override
+   @Transactional(rollbackFor = Exception.class)
     public SaleDto createSale(CreateSaleRequest request) {
+
         UUID tenantId = TenantContext.requireTenantId();
+
+        BigDecimal paidAmount = MoneyAmounts.nonNegative(
+            request.paidAmount()
+        );
+
+        if (request.paymentMethod() == null) {
+        throw new BusinessException("Mode de paiement obligatoire");
+        }
+
+        if (request.paymentMethod() == PaymentMethod.CREDIT
+            && request.customerId() == null) {
+
+            throw new BusinessException(
+                "Un client est obligatoire pour une vente à crédit"
+          );
+        }
+
         Tenant tenant = new Tenant();
         tenant.setId(tenantId);
 
+        Customer customer = null;
+
+        if (request.customerId() != null) {
+
+        customer = customerRepository
+                .findByIdAndTenantIdForUpdate(
+                        request.customerId(), tenantId
+                )
+                .orElseThrow(() ->
+                        new BusinessException("Client introuvable"));
+        }
+
         Sale sale = new Sale();
+
         sale.setTenant(tenant);
         sale.setInvoiceNumber("INV-" + System.currentTimeMillis());
         sale.setPaymentMethod(request.paymentMethod());
-        sale.setPaidAmount(request.paidAmount());
+        sale.setPaidAmount(paidAmount);
         sale.setTotalAmount(BigDecimal.ZERO);
         sale.setItems(new ArrayList<>());
-
-        if (request.customerId() != null) {
-           Customer customer = customerRepository.findByIdAndTenantId(request.customerId(), tenantId).orElseThrow(() ->
-            new BusinessException("Client introuvable"));
-            sale.setCustomer(customer);
-        }
+        sale.setCustomer(customer);
 
         BigDecimal total = BigDecimal.ZERO;
 
         for (var itemReq : request.items().stream()
-        .sorted(Comparator.comparing(item -> item.productId()))
-        .toList()) {
+            .sorted(Comparator.comparing(item -> item.productId()))
+            .toList()) {
 
-       if (itemReq.quantity() == null || itemReq.quantity() <= 0) {
-        throw new BusinessException("Quantité invalide");
+        if (itemReq.quantity() == null || itemReq.quantity() <= 0) {
+            throw new BusinessException("Quantité invalide");
         }
 
         Product product = stockService.move(
-            itemReq.productId(),
-            -itemReq.quantity(),
-            MovementType.SALE,
-            sale.getInvoiceNumber()
-       );
+                itemReq.productId(),
+                -itemReq.quantity(),
+                MovementType.SALE,
+                sale.getInvoiceNumber()
+        );
 
-        BigDecimal lineTotal = product.getSellingPrice()
-            .multiply(BigDecimal.valueOf(itemReq.quantity()));
+        BigDecimal unitPrice = MoneyAmounts.nonNegative(
+                product.getSellingPrice()
+        );
+
+        BigDecimal lineTotal = MoneyAmounts.nonNegative(
+                unitPrice.multiply(
+                        BigDecimal.valueOf(itemReq.quantity())
+                )
+        );
 
         SaleItem saleItem = new SaleItem();
 
@@ -79,20 +116,60 @@ public class SaleServiceImpl implements SaleService {
         saleItem.setSale(sale);
         saleItem.setProduct(product);
         saleItem.setQuantity(itemReq.quantity());
-        saleItem.setUnitPrice(product.getSellingPrice());
+        saleItem.setUnitPrice(unitPrice);
         saleItem.setTotalPrice(lineTotal);
 
         sale.getItems().add(saleItem);
 
-        total = total.add(lineTotal);
-    }
+        total = MoneyAmounts.nonNegative(
+                total.add(lineTotal)
+        );
+        }
 
-        if (request.paidAmount().compareTo(total) < 0 && request.paymentMethod() != PaymentMethod.CREDIT) {
-            throw new BusinessException("Montant payé insuffisant. Total : " + total);
+    // Paiement au comptant ou par carte
+
+        if (request.paymentMethod() != PaymentMethod.CREDIT
+            && paidAmount.compareTo(total) < 0) {
+
+        throw new BusinessException(
+                "Montant payé insuffisant. Total : " + total
+        );
+        }
+
+    
+
+        if (request.paymentMethod() != PaymentMethod.CASH
+            && paidAmount.compareTo(total) > 0) {
+
+        throw new BusinessException(
+                "Le montant payé dépasse le total de la vente"
+        );
+        }
+
+    
+
+        if (request.paymentMethod() == PaymentMethod.CREDIT) {
+
+        BigDecimal remainingDebt = total.subtract(paidAmount);
+
+        if (remainingDebt.signum() > 0) {
+
+            BigDecimal oldDebt = MoneyAmounts.nonNegative(
+                    customer.getTotalDebt()
+            );
+
+            BigDecimal newDebt = MoneyAmounts.nonNegative(
+                    oldDebt.add(remainingDebt)
+            );
+
+            customer.setTotalDebt(newDebt);
+        }
         }
 
         sale.setTotalAmount(total);
+
         Sale savedSale = saleRepository.save(sale);
+
         return mapToDto(savedSale);
     }
 
@@ -130,7 +207,11 @@ public class SaleServiceImpl implements SaleService {
 
         return new SaleDto(
                 sale.getId(), sale.getInvoiceNumber(), sale.getTotalAmount(), sale.getPaidAmount(),
-                sale.getPaidAmount().subtract(sale.getTotalAmount()), sale.getPaymentMethod(),
+                sale.getPaymentMethod() == PaymentMethod.CASH
+                ? sale.getPaidAmount()
+                .subtract(sale.getTotalAmount())
+                .max(BigDecimal.ZERO)
+                : BigDecimal.ZERO, sale.getPaymentMethod(),
                 sale.getCreatedAt(), itemsDto
         );
     }
