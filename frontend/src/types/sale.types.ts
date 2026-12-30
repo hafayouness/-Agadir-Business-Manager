@@ -23,7 +23,7 @@ export interface SaleResponse {
   changeAmount: number;
   paymentMethod: PaymentMethod;
   createdAt: string;
-  customerName?: string;
+  customerName?: string | null;
   items: {
     productId: string;
     name: string;

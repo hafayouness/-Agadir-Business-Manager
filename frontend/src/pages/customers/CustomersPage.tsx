@@ -10,6 +10,7 @@ import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { formatCurrency } from "../../utils/format";
 import { CustomerModal } from "./CustomerModal";
 import type { Customer } from "../../types/customer.types";
+import { PaymentActions } from "../../components/payments/PaymentActions";
 
 export function CustomersPage() {
   const queryClient = useQueryClient();
@@ -94,6 +95,12 @@ export function CustomersPage() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right space-x-2">
+                    <PaymentActions
+                      partyType="customers"
+                      partyId={c.id}
+                      partyName={c.fullName}
+                      totalDebt={c.totalDebt}
+                    />
                     <button
                       onClick={() => {
                         setCustomerToEdit(c);

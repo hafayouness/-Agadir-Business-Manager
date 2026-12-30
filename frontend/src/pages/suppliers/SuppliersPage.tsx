@@ -10,6 +10,7 @@ import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { formatCurrency } from "../../utils/format";
 import { SupplierModal } from "./SupplierModal";
 import type { Supplier } from "../../types/supplier.types";
+import { PaymentActions } from "../../components/payments/PaymentActions";
 
 export function SuppliersPage() {
   const queryClient = useQueryClient();
@@ -96,6 +97,12 @@ export function SuppliersPage() {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right space-x-2">
+                    <PaymentActions
+                      partyType="suppliers"
+                      partyId={s.id}
+                      partyName={s.companyName}
+                      totalDebt={s.totalDebt}
+                    />
                     <button
                       onClick={() => {
                         setSupplierToEdit(s);

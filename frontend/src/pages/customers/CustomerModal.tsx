@@ -99,10 +99,14 @@ export function CustomerModal({
           />
           <Input label="Adresse" {...register("address")} />
           <Input
-            label="Dette initiale (MAD)"
+            label={
+              customerToEdit ? "Dette actuelle (MAD)" : "Dette initiale (MAD)"
+            }
             type="number"
             step="0.01"
+            min={0}
             {...register("initialDebt")}
+            readOnly={!!customerToEdit}
           />
           <div className="pt-4 flex gap-3">
             <Button

@@ -11,3 +11,11 @@ export interface ChartData {
   label: string;
   value: number;
 }
+
+export interface FinancialDashboard {
+  totalCustomerDebt: number;
+  totalSupplierDebt: number;
+  customerPaymentsThisMonth: number;
+  supplierPaymentsThisMonth: number;
+  month: string;
+}

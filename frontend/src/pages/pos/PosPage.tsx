@@ -16,7 +16,9 @@ import { formatCurrency } from "../../utils/format";
 import type { CartItem, PaymentMethod } from "../../types/sale.types";
 import { ReceiptModal } from "./ReceiptModal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { invalidateStockQueries } from "../../utils/stock";
+
+import { customerService } from "../../services/customerService";
+import { useAuthStore } from "../../stores/auth.store";
 
 export function PosPage() {
   const queryClient = useQueryClient();
@@ -31,19 +33,60 @@ export function PosPage() {
   const [paidAmount, setPaidAmount] = useState<number>(0);
   const [receiptData, setReceiptData] = useState<any>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [customerId, setCustomerId] = useState("");
+
+  const user = useAuthStore((state) => state.user);
+  const { data: customers, isLoading: loadingCustomers } = useQuery({
+    queryKey: ["customers", user?.tenantId, user?.id],
+    queryFn: customerService.getAll,
+    enabled: paymentMethod === "CREDIT" && !!user,
+  });
+
+  const selectedCustomer = customers?.find(
+    (customer) => customer.id === customerId,
+  );
 
   const filteredProducts = products?.filter(
     (p) =>
       p.name.toLowerCase().includes(search.toLowerCase()) && p.currentStock > 0,
   );
 
-  // 👇 Déclarations UNIQUES
-  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const change = paidAmount - total;
+  const totalCents = cart.reduce(
+    (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+    0,
+  );
+
+  const total = totalCents / 100;
+
+  const change =
+    paymentMethod === "CASH"
+      ? Math.max(0, Math.round((paidAmount - total) * 100) / 100)
+      : 0;
+
+  const remainingDebt =
+    paymentMethod === "CREDIT"
+      ? Math.max(0, Math.round((total - paidAmount) * 100) / 100)
+      : 0;
+
+  const validPaidAmount =
+    Number.isFinite(paidAmount) &&
+    paidAmount >= 0 &&
+    Math.abs(paidAmount * 100 - Math.round(paidAmount * 100)) < 0.000001;
+
+  const canCheckout =
+    cart.length > 0 &&
+    Number.isSafeInteger(totalCents) &&
+    (paymentMethod === "CARD" ||
+      (paymentMethod === "CASH" && validPaidAmount && paidAmount >= total) ||
+      (paymentMethod === "CREDIT" &&
+        validPaidAmount &&
+        !!selectedCustomer &&
+        paidAmount <= total));
 
   useEffect(() => {
-    // Pré-remplit le montant reçu avec le total
-    setPaidAmount(total);
+    if (paymentMethod !== "CREDIT") {
+      setPaidAmount(total);
+    }
   }, [total, paymentMethod]);
 
   const addToCart = (product: any) => {
@@ -87,27 +130,50 @@ export function PosPage() {
     setCart((prev) => prev.filter((item) => item.productId !== id));
 
   const handleCheckout = async () => {
-    if (cart.length === 0) return;
+    if (!canCheckout || isSubmitting) return;
+
     setIsSubmitting(true);
+
     try {
       const sale = await saleService.create({
-        items: cart.map((c) => ({
-          productId: c.productId,
-          quantity: c.quantity,
-        })),
-        paymentMethod,
-        paidAmount: paymentMethod === "CASH" ? paidAmount : total,
-      });
-      setReceiptData(sale);
-      void invalidateStockQueries(queryClient);
+        ...(paymentMethod === "CREDIT" ? { customerId } : {}),
 
-      void queryClient.invalidateQueries({
-        queryKey: ["sales"],
+        items: cart.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+        })),
+
+        paymentMethod,
+
+        paidAmount: paymentMethod === "CARD" ? total : paidAmount,
       });
+
+      setReceiptData(sale);
+
       setCart([]);
       setPaidAmount(0);
+      setCustomerId("");
+      setPaymentMethod("CASH");
+
+      await Promise.all(
+        [
+          "products",
+          "customers",
+          "sales",
+          "stock-movements",
+          "stock-alerts",
+          "dashboard-stats",
+          "dashboard-chart",
+          "report-stock-value",
+          "report-top-products",
+        ].map((key) =>
+          queryClient.invalidateQueries({
+            queryKey: [key],
+          }),
+        ),
+      );
     } catch (e: any) {
-      alert(e.response?.data?.message || "Erreur");
+      alert(e.response?.data?.message || "Impossible d'enregistrer la vente.");
     } finally {
       setIsSubmitting(false);
     }
@@ -115,7 +181,6 @@ export function PosPage() {
 
   return (
     <div className="flex h-[calc(100vh-8rem)] gap-6">
-      {/* --- GAUCHE : PRODUITS --- */}
       <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="p-4 border-b border-slate-200 dark:border-slate-800">
           <div className="relative">
@@ -203,7 +268,7 @@ export function PosPage() {
             <span>Total</span>
             <span className="text-brand-600">{formatCurrency(total)}</span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => setPaymentMethod("CASH")}
               className={`flex items-center justify-center gap-2 p-2 rounded-lg border text-sm font-medium ${paymentMethod === "CASH" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200"}`}
@@ -216,6 +281,22 @@ export function PosPage() {
             >
               <CreditCard className="h-4 w-4" /> Carte
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (paymentMethod !== "CREDIT") {
+                  setPaymentMethod("CREDIT");
+                  setPaidAmount(0);
+                }
+              }}
+              className={`flex items-center justify-center gap-2 p-2 rounded-lg border text-sm font-medium ${
+                paymentMethod === "CREDIT"
+                  ? "border-brand-500 bg-brand-50 text-brand-700"
+                  : "border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              Crédit
+            </button>
           </div>
 
           {paymentMethod === "CASH" && (
@@ -223,7 +304,7 @@ export function PosPage() {
               <label className="text-xs font-medium text-slate-500 mb-1 block">
                 Montant reçu (MAD)
               </label>
-              {/* 👇 Input stylisé */}
+
               <input
                 type="number"
                 value={paidAmount || ""}
@@ -246,19 +327,97 @@ export function PosPage() {
           <Button
             size="lg"
             className="w-full"
-            disabled={
-              cart.length === 0 ||
-              (paymentMethod === "CASH" && paidAmount < total)
-            }
+            disabled={!canCheckout}
             loading={isSubmitting}
             onClick={handleCheckout}
           >
-            Valider la vente
+            {paymentMethod === "CREDIT"
+              ? "Valider la vente à crédit"
+              : "Valider la vente"}
           </Button>
         </div>
       </div>
       {receiptData && (
         <ReceiptModal sale={receiptData} onClose={() => setReceiptData(null)} />
+      )}
+      {paymentMethod === "CREDIT" && (
+        <div className="space-y-3">
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Sélectionner un client
+            </label>
+
+            <select
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              disabled={loadingCustomers || isSubmitting}
+              className="w-full h-11 rounded-lg border border-slate-200 px-3 dark:bg-slate-900 dark:border-slate-700"
+            >
+              <option value="">
+                {loadingCustomers ? "Chargement..." : "-- Choisir un client --"}
+              </option>
+
+              {customers?.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.fullName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedCustomer && (
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 p-3">
+              <p className="text-sm text-amber-600">Dette actuelle</p>
+
+              <p className="font-bold text-amber-700">
+                {formatCurrency(selectedCustomer.totalDebt)}
+              </p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Montant reçu (MAD)
+            </label>
+
+            <input
+              type="number"
+              min={0}
+              max={total}
+              step="0.01"
+              value={paidAmount}
+              disabled={isSubmitting}
+              onChange={(e) => setPaidAmount(Number(e.target.value))}
+              className="w-full h-11 rounded-lg border border-slate-200 px-3 dark:bg-slate-900 dark:border-slate-700"
+            />
+
+            {!validPaidAmount || paidAmount > total ? (
+              <p className="text-xs mt-1 text-red-600">
+                Veuillez saisir un montant valide.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>Nouvelle dette</span>
+
+              <strong className="text-red-600">
+                {formatCurrency(remainingDebt)}
+              </strong>
+            </div>
+
+            {selectedCustomer && (
+              <div className="flex justify-between border-t pt-2 text-sm">
+                <span>Dette totale estimée</span>
+
+                <strong className="text-red-600">
+                  {formatCurrency(selectedCustomer.totalDebt + remainingDebt)}
+                </strong>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
